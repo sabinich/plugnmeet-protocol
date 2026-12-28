@@ -16,7 +16,7 @@ const (
 )
 
 const (
-	defaultPostgresSSLMode  = "disable"
+	defaultPostgresSSLMode  = "prefer"
 	defaultPostgresTimezone = "UTC"
 )
 
@@ -90,8 +90,8 @@ func sqliteDSNParams(info *DatabaseInfo) string {
 }
 
 // BuildPostgresDSN returns the libpq keyword/value DSN for the primary
-// PostgreSQL database. sslMode defaults to "disable" when empty, the time zone
-// is info.Loc when set and UTC otherwise.
+// PostgreSQL database. sslMode defaults to "prefer" when empty (matching libpq),
+// the time zone is info.Loc when set and UTC otherwise.
 func BuildPostgresDSN(info *DatabaseInfo, sslMode string, connectTimeout time.Duration) string {
 	return buildPostgresDSN(info, nil, sslMode, connectTimeout, defaultPostgresTimezone)
 }
@@ -182,7 +182,7 @@ func escapePostgresValue(v string) string {
 }
 
 // resolvePostgresSSLMode trims and lowercases the sslmode, defaulting to
-// "disable" when empty.
+// "prefer" when empty.
 func resolvePostgresSSLMode(mode string) string {
 	mode = strings.ToLower(strings.TrimSpace(mode))
 	if mode == "" {
@@ -207,7 +207,10 @@ func postgresConnectTimeoutSeconds(d time.Duration) int64 {
 	if d <= 0 {
 		return 1
 	}
-	secs := int64((d + time.Second - 1) / time.Second)
+	secs := int64(d / time.Second)
+	if d%time.Second != 0 {
+		secs++
+	}
 	if secs < 1 {
 		return 1
 	}

@@ -188,7 +188,7 @@ func TestBuildPostgresDSN(t *testing.T) {
 	}
 
 	got := BuildPostgresDSN(info, "", 3*time.Second)
-	want := "host=pg.local port=5432 user=root password=secret dbname=plugnmeet sslmode=disable connect_timeout=3 TimeZone=UTC"
+	want := "host=pg.local port=5432 user=root password=secret dbname=plugnmeet sslmode=prefer connect_timeout=3 TimeZone=UTC"
 	if got != want {
 		t.Fatalf("BuildPostgresDSN() = %q, want %q", got, want)
 	}
@@ -214,18 +214,18 @@ func TestBuildPostgresDSN(t *testing.T) {
 		wantSSLMode    string
 		wantTimeout    string
 	}{
-		{name: "empty sslmode defaults to disable", sslMode: "", connectTimeout: 3 * time.Second, wantSSLMode: "disable", wantTimeout: "3"},
-		{name: "whitespace sslmode defaults to disable", sslMode: "  ", connectTimeout: 3 * time.Second, wantSSLMode: "disable", wantTimeout: "3"},
+		{name: "empty sslmode defaults to prefer", sslMode: "", connectTimeout: 3 * time.Second, wantSSLMode: "prefer", wantTimeout: "3"},
+		{name: "whitespace sslmode defaults to prefer", sslMode: "  ", connectTimeout: 3 * time.Second, wantSSLMode: "prefer", wantTimeout: "3"},
 		{name: "sslmode case and spaces", sslMode: " Verify-Full ", connectTimeout: 3 * time.Second, wantSSLMode: "verify-full", wantTimeout: "3"},
 		{name: "sslmode require", sslMode: "require", connectTimeout: 3 * time.Second, wantSSLMode: "require", wantTimeout: "3"},
 		{name: "sslmode verify-ca", sslMode: "verify-ca", connectTimeout: 3 * time.Second, wantSSLMode: "verify-ca", wantTimeout: "3"},
 		{name: "sslmode allow", sslMode: "allow", connectTimeout: 3 * time.Second, wantSSLMode: "allow", wantTimeout: "3"},
 		{name: "sslmode prefer", sslMode: "prefer", connectTimeout: 3 * time.Second, wantSSLMode: "prefer", wantTimeout: "3"},
 		{name: "sslmode disable", sslMode: "disable", connectTimeout: 3 * time.Second, wantSSLMode: "disable", wantTimeout: "3"},
-		{name: "zero timeout is 1 second", sslMode: "", connectTimeout: 0, wantSSLMode: "disable", wantTimeout: "1"},
-		{name: "negative timeout is 1 second", sslMode: "", connectTimeout: -time.Second, wantSSLMode: "disable", wantTimeout: "1"},
-		{name: "sub-second timeout rounds up", sslMode: "", connectTimeout: 10 * time.Millisecond, wantSSLMode: "disable", wantTimeout: "1"},
-		{name: "fractional timeout rounds up", sslMode: "", connectTimeout: 2*time.Second + time.Millisecond, wantSSLMode: "disable", wantTimeout: "3"},
+		{name: "zero timeout is 1 second", sslMode: "", connectTimeout: 0, wantSSLMode: "prefer", wantTimeout: "1"},
+		{name: "negative timeout is 1 second", sslMode: "", connectTimeout: -time.Second, wantSSLMode: "prefer", wantTimeout: "1"},
+		{name: "sub-second timeout rounds up", sslMode: "", connectTimeout: 10 * time.Millisecond, wantSSLMode: "prefer", wantTimeout: "1"},
+		{name: "fractional timeout rounds up", sslMode: "", connectTimeout: 2*time.Second + time.Millisecond, wantSSLMode: "prefer", wantTimeout: "3"},
 	}
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
@@ -327,6 +327,7 @@ func TestBuildPostgresDSNConnectTimeout(t *testing.T) {
 		{in: time.Second + time.Nanosecond, want: 2},
 		{in: 1500 * time.Millisecond, want: 2},
 		{in: 3 * time.Second, want: 3},
+		{in: time.Duration(1<<63 - 1), want: int64((1<<63-1)/int64(time.Second)) + 1},
 	}
 	for _, tc := range tt {
 		if got := postgresConnectTimeoutSeconds(tc.in); got != tc.want {

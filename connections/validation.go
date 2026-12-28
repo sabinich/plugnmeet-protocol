@@ -110,7 +110,7 @@ func (d *DatabaseInfo) validatePostgres() error {
 }
 
 // validatePostgresSSLMode ensures the sslmode is one of the libpq values.
-// An empty value is allowed and means the default ("disable").
+// An empty value is allowed and means the default ("prefer").
 func validatePostgresSSLMode(field, mode string) error {
 	if strings.TrimSpace(mode) == "" {
 		return nil
